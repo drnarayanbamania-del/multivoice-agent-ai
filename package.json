@@ -1,0 +1,21 @@
+{
+  "name": "narayan-ai-voice-calling-agent",
+  "version": "0.1.0-alpha.5",
+  "private": true,
+  "description": "Local-first multi-tenant AI voice calling SaaS MVP",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,green \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/web",
+    "test": "npm run test -w apps/api",
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "check": "npm run test && node --check apps/api/src/server.js && node --check apps/api/src/providers/llm.js && node --check apps/api/src/store.js && node --check apps/api/src/middleware/firebaseAuth.js && node --check apps/web/src/lib/firebase.js && node --check apps/web/src/lib/session.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "firebase-tools": "^14.0.0"
+  }
+}
