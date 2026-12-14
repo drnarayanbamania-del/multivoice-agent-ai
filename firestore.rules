@@ -24,16 +24,19 @@ service cloud.firestore {
       }
       match /agents/{agentId} {
         allow read: if memberOf(tenantId);
-        allow create, update: if memberOf(tenantId) && request.resource.data.tenantId == tenantId;
-        allow delete: if isOwner(tenantId);
+        allow write: if false; // All application writes go through the authenticated API.
       }
       match /contacts/{contactId} {
-        allow read, create, update: if memberOf(tenantId) && request.resource.data.tenantId == tenantId;
-        allow delete: if isOwner(tenantId);
+        allow read: if memberOf(tenantId);
+        allow write: if false;
       }
       match /calls/{callId} {
         allow read: if memberOf(tenantId);
-        allow write: if false; // Calls are written only by trusted server code.
+        allow write: if false;
+      }
+      match /knowledge/{knowledgeId} {
+        allow read: if memberOf(tenantId);
+        allow write: if false;
       }
       match /usage/{usageId} {
         allow read: if memberOf(tenantId);
@@ -41,7 +44,7 @@ service cloud.firestore {
       }
       match /integrations/{integrationId} {
         allow read: if isOwner(tenantId);
-        allow write: if false; // Provider secrets never go through client Firestore writes.
+        allow write: if false;
       }
     }
     match /{document=**} { allow read, write: if false; }

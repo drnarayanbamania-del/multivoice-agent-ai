@@ -12,7 +12,8 @@
     "build": "npm run build -w apps/web",
     "test": "npm run test -w apps/api",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "check": "npm run test && node --check apps/api/src/server.js && node --check apps/api/src/providers/llm.js && node --check apps/api/src/store.js && node --check apps/api/src/middleware/firebaseAuth.js && node --check apps/web/src/lib/firebase.js && node --check apps/web/src/lib/session.js"
+    "check": "npm run test && node --check apps/api/scripts/migrate-json-to-firestore.js && node --check apps/api/src/firebaseAdmin.js && node --check apps/api/src/server.js && node --check apps/api/src/providers/llm.js && node --check apps/api/src/store.js && node --check apps/api/src/middleware/firebaseAuth.js && node --check apps/web/src/lib/firebase.js && node --check apps/web/src/lib/session.js",
+    "migrate:firestore": "node apps/api/scripts/migrate-json-to-firestore.js"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
