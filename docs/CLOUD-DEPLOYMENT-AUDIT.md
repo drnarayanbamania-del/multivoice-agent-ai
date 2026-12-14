@@ -1,58 +1,36 @@
 # Cloud Deployment Readiness Audit — Alpha 5
 
 **Audit date:** 2026-12-14  
-**Repository baseline:** `main` at the current Alpha 5 source  
-**Preparation branch:** `cloud-deployment-prep`  
-**Scope:** Free-tier-first website deployment preparation. No hosting service was created, no Firebase project was changed, no secrets were added, and no paid resource was enabled.
+**Preparation branch:** `cloud-deployment-prep`
 
-## Executive result
+## Initial source audit
+The initial Alpha 5 source used local JSON persistence and bound the API to loopback. Firebase Auth and rules foundations existed, but there was no production Firestore repository or Hosting configuration.
 
-**Status: NOT READY for public production deployment.** The repository already contains useful Firebase Authentication and Firestore security-rule foundations, but the application data layer is still local JSON. The current API also binds to loopback, which prevents a typical cloud web-service platform from reaching it. Firebase Hosting deployment configuration is not present.
+## Implemented on this branch
+- Added a shared Firebase Admin initializer supporting local Application Default Credentials and a cloud secret environment variable.
+- Added a tenant-scoped Firestore repository for agents, contacts, calls, and business knowledge.
+- Converted API data access to asynchronous tenant-scoped repository operations.
+- Kept local JSON mode for local development.
+- Made production fail closed unless Firestore storage and Firebase authentication are enabled.
+- Changed API listening address to `0.0.0.0` for cloud platforms.
+- Restricted direct client writes to protected tenant collections in Firestore rules.
+- Updated Firebase setup and environment examples.
 
-## What already exists
+## Remaining blockers before public deployment
+1. **No automatic local JSON migration:** export/import existing local data separately; do not switch an existing populated workspace without a verified migration.
+2. **Workspace provisioning remains manual:** first owner and membership documents must be created in Firestore; no workspace onboarding UI exists.
+3. **Hosting configuration not yet completed:** Firebase Hosting public directory and SPA rewrite still need adding.
+4. **Frontend production API URL and CORS origin must be configured and smoke-tested.**
+5. **Tests/build/deployment are not yet verified in a clean CI run.**
+6. **Operational controls still needed:** rate limits, audit logs, App Check, password reset/MFA, backup/retention/deletion workflows, and a security review.
+7. **Real telephony is not implemented:** current provider remains mock; no actual telephone calls are placed.
 
-- React + Vite frontend in `apps/web`; production build command is `npm run build`.
-- Express API in `apps/api`; start command is `npm run start -w apps/api` from the repository root.
-- Firebase Web SDK setup and Email/Password sign-in UI.
-- API-side Firebase ID-token verification and Firestore membership lookup when `FIREBASE_AUTH_REQUIRED=true`.
-- Firestore rules and indexes files are present.
-- Environment-variable examples and ignore rules cover `.env` and service-account JSON files.
-- API unit tests include basic Firebase middleware cases.
+## Proposed architecture
+- Firebase Hosting for the static Vite frontend.
+- Render Free Web Service for an initial evaluation API only; expect sleeping/cold starts and do not treat it as always-on calling infrastructure.
+- Firebase Authentication + Firestore for identity and persistent tenant data.
+- LLM credentials remain server-side and usage must be capped.
+- No paid services or billing changes are authorized by this work.
 
-## Blocking issues to resolve before deployment
-
-1. **Local JSON persistence:** `apps/api/src/store.js` reads and writes `apps/api/data/db.json`. Firebase Auth membership verification does not migrate agents, contacts, calls, or business knowledge to Firestore. This is not safe for ephemeral filesystems or multiple instances.
-2. **Cloud network binding:** `apps/api/src/server.js` calls `app.listen(PORT, '127.0.0.1', ...)`. A cloud service normally needs the API to listen on `0.0.0.0` (or omit the host) while respecting the injected `PORT`.
-3. **Hosting configuration absent:** current `firebase.json` configures Firestore rules/indexes and emulators only; it has no Firebase Hosting public directory or SPA rewrite.
-4. **Frontend/API production wiring:** `VITE_API_URL` is documented in `.env.example`, but production deployment still needs a verified deployed API URL and correct Vite build-time environment value. CORS `WEB_ORIGIN` must match the deployed frontend origin.
-5. **Workspace provisioning is manual:** users can register/sign in, but workspace creation and owner membership provisioning are not implemented in the UI. The Firebase setup guide requires manual Firestore documents.
-6. **Operational security gaps:** the repository docs already identify missing rate limiting, audit logs, App Check, password reset/MFA, backup/retention/deletion workflows, and production hardening. These must be prioritized according to exposure and data sensitivity.
-
-## Recommended low-cost target architecture
-
-- **Frontend:** Firebase Hosting (static Vite build).
-- **API:** Render Free Web Service for initial evaluation only; expect cold starts/sleep and do not treat it as always-on production telephony.
-- **Database and identity:** Firebase Authentication + Cloud Firestore. Move all tenant-owned application records into Firestore before using public/customer data.
-- **AI:** retain server-side provider credentials only; set an explicit allowed model and enforce usage limits. Do not place provider keys in Vite `VITE_*` variables.
-- **Telephony:** out of scope for this deployment milestone. Current provider is mock; the app does not place real phone calls.
-
-## Suggested implementation order
-
-1. Make the API cloud-bindable and add a health/readiness check suitable for hosting.
-2. Implement a Firestore repository abstraction and migrate tenant-scoped collections: agents, contacts, calls, and knowledge. Keep demo JSON mode for local development only.
-3. Add tests proving tenant isolation and that production mode cannot silently fall back to JSON/demo identity.
-4. Add Firebase Hosting configuration and SPA rewrite; wire the API base URL and exact CORS origin through environment variables.
-5. Add Render deployment configuration and document free-tier limitations.
-6. Add a deployment checklist for Firebase project setup, Authentication, Firestore rules/indexes, environment variables, and rollback.
-7. Run clean-install tests, API tests, frontend production build, and a deployment smoke test before any public release.
-
-## Budget guardrails
-
-- Do not enable Firebase billing/Blaze or a paid Render instance without explicit approval.
-- Free-tier quotas and service behavior can change; check the current provider console before launch.
-- Keep a separate AI usage cap. The previously discussed ₹500/month is a planning ceiling, not a guaranteed bill cap.
-- Do not enable real telephony in this phase; carrier/provider call charges and Indian compliance work are separate.
-
-## Verification caveats
-
-This is a source-level repository audit. No dependency installation, production build, cloud deployment, live Firebase project test, Firestore migration test, or live AI-provider call was run as part of this audit.
+## Verification status
+Source changes were committed to this branch. No dependency installation, test suite, production build, live Firebase emulator run, data migration, or cloud deployment was executed by this audit. Treat this branch as implementation-in-progress, not deployment-ready.
