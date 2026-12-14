@@ -1,0 +1,55 @@
+name: Alpha 4 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Test and build Alpha 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify release archive
+        run: unzip -t releases/Narayan-AI-Voice-Calling-Agent-v0.1.0-alpha.4-JOJI-KNOWLEDGE.zip
+
+      - name: Extract application source
+        run: |
+          mkdir -p .ci-source
+          unzip -q releases/Narayan-AI-Voice-Calling-Agent-v0.1.0-alpha.4-JOJI-KNOWLEDGE.zip -d .ci-source
+          echo "APP_DIR=.ci-source/narayan-ai-voice-calling-agent" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: .ci-source/narayan-ai-voice-calling-agent
+
+      - name: Run API tests and syntax checks
+        run: npm run check
+        working-directory: .ci-source/narayan-ai-voice-calling-agent
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: .ci-source/narayan-ai-voice-calling-agent
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: narayan-ai-voice-calling-agent-alpha-4-web-dist
+          path: .ci-source/narayan-ai-voice-calling-agent/apps/web/dist/
+          if-no-files-found: error
+          retention-days: 14
