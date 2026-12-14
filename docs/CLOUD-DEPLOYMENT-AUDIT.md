@@ -9,6 +9,7 @@ The initial Alpha 5 source used local JSON persistence and bound the API to loop
 ## Implemented on this branch
 - Added a shared Firebase Admin initializer supporting local Application Default Credentials and a cloud secret environment variable.
 - Added a tenant-scoped Firestore repository for agents, contacts, calls, and business knowledge.
+- Added an explicit, non-destructive-by-default JSON-to-Firestore migration script; dry-run is the default and existing Firestore documents are skipped.
 - Converted API data access to asynchronous tenant-scoped repository operations.
 - Kept local JSON mode for local development.
 - Made production fail closed unless Firestore storage and Firebase authentication are enabled.
@@ -33,4 +34,4 @@ The initial Alpha 5 source used local JSON persistence and bound the API to loop
 - No paid services or billing changes are authorized by this work.
 
 ## Verification status
-Source changes were committed to this branch. No dependency installation, test suite, production build, live Firebase emulator run, data migration, or cloud deployment was executed by this audit. Treat this branch as implementation-in-progress, not deployment-ready.
+Source changes were committed to this branch. No dependency installation, test suite, production build, live Firebase emulator run, data migration, or cloud deployment has yet been executed for this branch. GitHub Actions validation is configured and will be checked separately. Treat this branch as implementation-in-progress, not deployment-ready.
