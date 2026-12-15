@@ -2,9 +2,9 @@ name: Supabase Backend CI
 
 on:
   push:
-    branches: [supabase-backend]
+    branches: [supabase-backend, rebuild/backend-v1]
   pull_request:
-    branches: [main]
+    branches: [main, supabase-backend]
   workflow_dispatch:
 
 permissions:
