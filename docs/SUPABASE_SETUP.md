@@ -23,7 +23,7 @@ The initial owner membership is provisioned in the database:
 ## Environment setup
 Copy `.env.example` to `.env` in the repository root and fill:
 - `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable key (server-side token verification).
-- `SUPABASE_SECRET_KEY`: Supabase secret key (server-side membership lookup only).
+- `SUPABASE_SECRET_KEY`: Supabase secret key (server-side membership lookup and database reads/writes).
 - `VITE_SUPABASE_PUBLISHABLE_KEY`: same publishable key for browser Supabase Auth.
 - `VITE_SUPABASE_URL`: project URL (already prefilled).
 
