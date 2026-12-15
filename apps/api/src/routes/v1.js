@@ -35,16 +35,6 @@ const knowledgeSchema = z.object({
   callbackPolicy: z.string().max(1000).default('If unsure, offer a callback.'),
 });
 
-app.get('/health', (_req, res) => res.json({
-  ok: true,
-  service: 'narayan-ai-api',
-  version: '0.1.0-alpha.5',
-  provider: 'mock',
-  persistence: 'supabase',
-  aiConfigured: Boolean(getLLMConfig().apiKey),
-  timestamp: new Date().toISOString(),
-}));
-
 const api = Router();
 api.use(verifySupabaseToken);
 const scopedRead = (collection, req) => listRecords(collection, req.identity.tenantId);
