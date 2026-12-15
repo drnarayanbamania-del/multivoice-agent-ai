@@ -3,15 +3,18 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { listRecords, getRecord, insertRecord, updateRecord, upsertKnowledge } from '../supabaseStore.js';
 import { MockVoiceProvider } from '../providers/mock.js';
+import { VapiVoiceProvider } from '../providers/vapi.js';
 import { generateAssistantReply, getLLMConfig } from '../providers/llm.js';
 import { verifySupabaseToken } from '../middleware/supabaseAuth.js';
 
-const voice = new MockVoiceProvider();
+const mockVoice = new MockVoiceProvider();
+const vapiVoice = new VapiVoiceProvider();
+const voiceFor = (agent) => agent.provider === 'vapi' ? vapiVoice : mockVoice;
 const route = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const agentSchema = z.object({
   name: z.string().min(2).max(60),
   businessType: z.string().default('general'),
-  provider: z.literal('mock').default('mock'),
+  provider: z.enum(['mock', 'vapi']).default('mock'),
   languages: z.array(z.enum(['hi-IN', 'en-IN', 'hinglish'])).min(1),
   voice: z.string().default('warm-female'),
   systemPrompt: z.string().max(5000).default('You are a helpful business assistant.'),
@@ -137,7 +140,7 @@ api.post('/agents/:id/publish', route(async (req, res) => {
   }
   const agent = await scopedFind('agents', req.params.id, req);
   if (!agent) return res.status(404).json({ success: false, error: 'Agent not found.' });
-  const external = await voice.createAgent(agent);
+  const external = await voiceFor(agent).createAgent(agent);
   const updated = await updateRecord('agents', agent.id, req.identity.tenantId, {
     ...external, status: 'published', updatedAt: new Date().toISOString(),
   });
@@ -146,7 +149,10 @@ api.post('/agents/:id/publish', route(async (req, res) => {
 api.post('/agents/:id/test', route(async (req, res) => {
   const agent = await scopedFind('agents', req.params.id, req);
   if (!agent) return res.status(404).json({ success: false, error: 'Agent not found.' });
-  const result = await voice.startCall({
+  if (agent.provider === 'vapi') {
+    return res.status(409).json({ success: false, error: 'Vapi agents cannot use the mock test-call route. Use Vapi Dashboard web-call testing or a consented contact for a real call.' });
+  }
+  const result = await mockVoice.startCall({
     agent,
     contact: { name: 'Local Test Caller', phone: '+910000000000' },
     direction: 'inbound',
@@ -178,11 +184,14 @@ api.post('/calls', route(async (req, res) => {
     scopedFind('contacts', parsed.data.contactId, req),
   ]);
   if (!agent || !contact) return res.status(404).json({ success: false, error: 'Agent or contact not found.' });
-  if (parsed.data.direction === 'outbound' && !['consented', 'test_only'].includes(contact.consentStatus)) {
+  if (agent.provider === 'vapi' && contact.consentStatus !== 'consented') {
+    return res.status(403).json({ success: false, error: 'Vapi outbound calls require explicit recorded consent. Test-only contacts are not eligible for real calls.' });
+  }
+  if (agent.provider !== 'vapi' && parsed.data.direction === 'outbound' && !['consented', 'test_only'].includes(contact.consentStatus)) {
     return res.status(403).json({ success: false, error: 'Outbound call blocked: contact consent is not recorded.' });
   }
   const knowledge = await getKnowledge(req);
-  const result = await voice.startCall({ agent, contact, knowledge, ...parsed.data });
+  const result = await voiceFor(agent).startCall({ agent, contact, knowledge, ...parsed.data });
   const call = {
     id: `call_${randomUUID().slice(0, 8)}`,
     tenantId: req.identity.tenantId,
