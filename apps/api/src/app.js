@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { loadConfig } from './config/env.js';
 import v1Router from './routes/v1.js';
+import { getLLMConfig } from './providers/llm.js';
 
 const app = express();
 const config = loadConfig();
@@ -16,6 +17,16 @@ app.use(cors({ origin(origin, callback) {
 } }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
+
+app.get('/health', (_req, res) => res.json({
+  ok: true,
+  service: 'narayan-ai-api',
+  version: '0.1.0-alpha.5',
+  provider: 'mock',
+  persistence: 'supabase',
+  aiConfigured: Boolean(getLLMConfig().apiKey),
+  timestamp: new Date().toISOString(),
+}));
 
 app.use('/api/v1', v1Router);
 app.use((err, _req, res, _next) => {
