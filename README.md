@@ -27,7 +27,7 @@ The local demo creates `apps/api/data/db.json` automatically. Do not put real cu
 - Browser microphone speech recognition (where supported) and device text-to-speech playback
 - Outbound simulation blocked unless the contact is marked `consented` or `test_only`
 - Supabase Email/Password sign-in and API-side token + active workspace membership verification
-- Tenant-partitioned local JSON data store for single-machine development (Supabase data persistence is not yet wired)
+- Supabase-backed tenant-scoped persistence for agents, contacts, calls and business knowledge
 
 ## Alpha 5 — AI Voice Lab setup
 
@@ -54,7 +54,7 @@ Run `npm run check` from the project root for API tests and JavaScript syntax ch
 
 ## Explicit limitations
 - Phone calls are still simulated by a mock provider. Vapi, ElevenLabs, Exotel, Jio, and carrier calling are **not connected**. The Alpha 5 Voice Lab separately supports LLM-backed browser conversations when configured.
-- App records remain in a local JSON file, not Supabase. The JSON store is not suitable for multi-instance hosting or production workloads.
+- App records are stored in Supabase. The legacy local JSON store remains for reference only; the API does not use it in Supabase mode.
 - Workspace creation/invitations, password reset, MFA, audit logs, rate limiting, App Check, secure provider credential storage, and production deployment hardening are not included.
 - Firebase authentication verifies ID tokens and checks active Firestore membership when enabled; it does not turn the local JSON database into Firestore persistence.
 
