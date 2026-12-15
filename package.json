@@ -12,7 +12,7 @@
     "build": "npm run build -w apps/web",
     "test": "npm run test -w apps/api",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "check": "npm run test && node --check apps/api/src/server.js && node --check apps/api/src/providers/llm.js && node --check apps/api/src/store.js && node --check apps/api/src/middleware/supabaseAuth.js && node --check apps/api/src/supabaseStore.js && node --check apps/web/src/lib/session.js"
+    "check": "npm run test && node --check apps/api/src/config/env.js && node --check apps/api/src/server.js && node --check apps/api/src/providers/llm.js && node --check apps/api/src/store.js && node --check apps/api/src/middleware/supabaseAuth.js && node --check apps/api/src/supabaseStore.js && node --check apps/web/src/lib/session.js"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
