@@ -57,6 +57,10 @@ create index agents_tenant_created_idx on public.agents("tenantId","createdAt" d
 create index contacts_tenant_created_idx on public.contacts("tenantId","createdAt" desc);
 create index calls_tenant_created_idx on public.calls("tenantId","createdAt" desc);
 create index calls_tenant_status_idx on public.calls("tenantId",status);
+create index agents_created_by_idx on public.agents("createdBy");
+create index contacts_created_by_idx on public.contacts("createdBy");
+create index calls_agent_tenant_idx on public.calls("agentId","tenantId");
+create index calls_contact_tenant_idx on public.calls("contactId","tenantId");
 alter table public.tenants enable row level security;
 alter table public.memberships enable row level security;
 alter table public.agents enable row level security;
@@ -71,7 +75,21 @@ create policy "members can view agents" on public.agents for select to authentic
 create policy "members can view contacts" on public.contacts for select to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active'));
 create policy "members can view calls" on public.calls for select to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active'));
 create policy "members can view knowledge" on public.knowledge for select to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active'));
-create policy "admins manage agents" on public.agents for all to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=agents."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=agents."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
-create policy "admins manage contacts" on public.contacts for all to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
-create policy "admins manage calls" on public.calls for all to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
-create policy "admins manage knowledge" on public.knowledge for all to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+
+
+
+
+
+-- Write policies are separate from read policies to avoid duplicate permissive SELECT policies.
+create policy "admins insert agents" on public.agents for insert to authenticated with check(exists(select 1 from public.memberships m where m."tenantId"=agents."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins update agents" on public.agents for update to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=agents."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=agents."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins delete agents" on public.agents for delete to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=agents."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins insert contacts" on public.contacts for insert to authenticated with check(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins update contacts" on public.contacts for update to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins delete contacts" on public.contacts for delete to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=contacts."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins insert calls" on public.calls for insert to authenticated with check(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins update calls" on public.calls for update to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins delete calls" on public.calls for delete to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=calls."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins insert knowledge" on public.knowledge for insert to authenticated with check(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins update knowledge" on public.knowledge for update to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin'))) with check(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
+create policy "admins delete knowledge" on public.knowledge for delete to authenticated using(exists(select 1 from public.memberships m where m."tenantId"=knowledge."tenantId" and m."userId"=(select auth.uid()) and m.status='active' and m.role in ('owner','admin')));
