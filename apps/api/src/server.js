@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { read, write, insert } from './store.js';
 import { MockVoiceProvider } from './providers/mock.js';
 import { generateAssistantReply, getLLMConfig } from './providers/llm.js';
-import { verifyFirebaseToken } from './middleware/firebaseAuth.js';
+import { verifySupabaseToken } from './middleware/supabaseAuth.js';
 
 const app=express(); const PORT=Number(process.env.PORT||3000);
 app.use(helmet()); app.use(cors({origin:process.env.WEB_ORIGIN||'http://127.0.0.1:5173'})); app.use(express.json({limit:'1mb'})); app.use(morgan('dev'));
@@ -17,7 +17,7 @@ const contactSchema=z.object({name:z.string().min(2),phone:z.string().regex(/^\+
 const knowledgeSchema=z.object({businessName:z.string().min(2).max(120),businessType:z.string().max(160).default('general business'),ownerName:z.string().max(120).default(''),address:z.string().max(300).default(''),products:z.string().max(2000).default(''),ageRange:z.string().max(120).default(''),hours:z.string().max(160).default(''),closedDays:z.string().max(120).default(''),deliveryAreas:z.string().max(500).default(''),paymentMethods:z.string().max(300).default(''),callbackPolicy:z.string().max(1000).default('If unsure, offer a callback.')} );
 app.get('/health',(_req,res)=>res.json({ok:true,service:'narayan-ai-api',version:'0.1.0-alpha.5',provider:'mock',aiConfigured:Boolean(getLLMConfig().apiKey),timestamp:new Date().toISOString()}));
 const api=express.Router();
-api.use(verifyFirebaseToken);
+api.use(verifySupabaseToken);
 const scopedRead = (collection, req) => read(collection).filter((item) => item.tenantId === req.identity.tenantId);
 const scopedFind = (collection, id, req) => scopedRead(collection, req).find((item) => item.id === id) || null;
 api.get('/dashboard',(req,res)=>{const calls=scopedRead('calls',req);res.json({success:true,data:{agents:scopedRead('agents',req).length,contacts:scopedRead('contacts',req).length,totalCalls:calls.length,completedCalls:calls.filter(c=>c.status==='completed').length,totalMinutes:Math.round(calls.reduce((n,c)=>n+(c.durationSeconds||0),0)/60),recentCalls:calls.slice(0,5)}})});
