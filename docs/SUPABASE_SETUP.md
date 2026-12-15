@@ -29,8 +29,12 @@ Copy `.env.example` to `.env` in the repository root and fill:
 
 Get keys from Supabase Dashboard → Project Settings → API Keys. Never put the secret key in a `VITE_` variable, commit it, or share it in chat.
 
-## Important limitation — data persistence is not migrated yet
-This phase connects authentication and membership authorization only. The Express application data store still uses local `apps/api/data/db.json`; agents, contacts, calls and knowledge are NOT yet persisted to Supabase tables. Existing local JSON data has not been imported. The next implementation phase must replace the JSON store with tenant-scoped Supabase queries and verify CRUD/RLS behavior before deployment.
+## Data persistence status
+The Express API now reads and writes agents, contacts, calls and business knowledge through the Supabase REST Data API. The server checks the Supabase Auth bearer token and active tenant membership before each API request. Database operations use the server-side secret key in the `apikey` header only; do not send a new `sb_secret_...` key as a Bearer JWT.
+
+Existing local JSON data is not automatically imported. The new cloud workspace currently has no agents, contacts, calls or knowledge rows. Export and review any local data before importing it; do not copy demo/test contacts into production without confirming consent.
+
+The app's local JSON store remains in the repository for legacy development only and is no longer used by the Supabase-backed API routes.
 
 ## Phone calling
 The provider remains `mock`. Supabase integration does not connect a phone network. Real calls require a separately selected telephony provider and consent/compliance controls.
