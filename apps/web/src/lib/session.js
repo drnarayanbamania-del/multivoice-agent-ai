@@ -1,7 +1,7 @@
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 const SESSION_KEY = 'narayan_supabase_session';
-const PASSWORD_REDIRECT = 'http://127.0.0.1:5173/';
+const PASSWORD_REDIRECT = 'http://localhost:5173/';
 
 function config() {
   if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.');
@@ -40,7 +40,7 @@ export async function signIn(email, password) {
 }
 
 export async function requestPasswordReset(email) {
-  const { url } = config();
+  config();
   return authRequest('recover?redirect_to=' + encodeURIComponent(PASSWORD_REDIRECT), { email });
 }
 
