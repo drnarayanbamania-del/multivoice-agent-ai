@@ -8,11 +8,16 @@ import { listRecords, getRecord, insertRecord, updateRecord, upsertKnowledge } f
 import { MockVoiceProvider } from './providers/mock.js';
 import { generateAssistantReply, getLLMConfig } from './providers/llm.js';
 import { verifySupabaseToken } from './middleware/supabaseAuth.js';
+import { loadConfig } from './config/env.js';
 
 const app = express();
-const PORT = Number(process.env.PORT || 3000);
+const config = loadConfig();
+const PORT = config.port;
 app.use(helmet());
-app.use(cors({ origin: process.env.WEB_ORIGIN || 'http://127.0.0.1:5173' }));
+app.use(cors({ origin(origin, callback) {
+  if (!origin || config.webOrigins.includes(origin)) return callback(null, true);
+  return callback(new Error('Origin is not allowed by CORS.'));
+} }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 
@@ -247,4 +252,4 @@ app.use((err, _req, res, _next) => {
     error: status === 503 ? 'Supabase database is not configured on the API server.' : 'Internal server error.',
   });
 });
-app.listen(PORT, '127.0.0.1', () => console.log(`Narayan AI API running at http://127.0.0.1:${PORT}`));
+app.listen(PORT, config.host, () => console.log(`Narayan AI API listening on ${config.host}:${PORT}`));
